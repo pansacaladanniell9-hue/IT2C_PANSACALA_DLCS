@@ -1,16 +1,22 @@
 package com.scc.ui;
 
+import com.scc.dao.ActivityLogDao;
+import com.scc.dao.LoyaltyDao;
 import com.scc.dao.UserDao;
 import com.scc.model.User;
 import java.util.Scanner;
 
 public class Authentication {
     private final UserDao userDao;
+    private final LoyaltyDao loyaltyDao;
+    private final ActivityLogDao activityLogDao;
     private final Scanner scanner;
     private User currentUser;
 
     public Authentication(UserDao userDao, Scanner scanner) {
         this.userDao = userDao;
+        this.loyaltyDao = new LoyaltyDao();
+        this.activityLogDao = new ActivityLogDao();
         this.scanner = scanner;
     }
 
@@ -89,17 +95,29 @@ public class Authentication {
             return;
         }
 
+        activityLogDao.logAction(
+                currentUser.id(),
+                "USER_LOGIN",
+                "User " + currentUser.username() + " (ID: " + currentUser.id() + ") logged in."
+        );
+
         System.out.println("✅ Welcome, " + currentUser.username() + "! Role: " + currentUser.role());
         routeToMenu();
+
+        activityLogDao.logAction(
+                currentUser.id(),
+                "USER_LOGOUT",
+                "User " + currentUser.username() + " (ID: " + currentUser.id() + ") logged out."
+        );
         currentUser = null;
         System.out.println("🔒 Logged out successfully.");
     }
 
     private void routeToMenu() {
         switch (currentUser.role()) {
-            case "ADMIN" -> new AdminMenu(userDao, scanner).display(currentUser);
-            case "CASHIER" -> System.out.println("Cashier menu — ready");
-            case "CUSTOMER" -> System.out.println("Customer menu — ready");
+            case "ADMIN" -> new AdminMenu(userDao, activityLogDao, scanner).display(currentUser);
+            case "CASHIER" -> new CashierMenu(userDao, loyaltyDao, activityLogDao, scanner).display(currentUser);
+            case "CUSTOMER" -> new CustomerMenu(loyaltyDao, activityLogDao, scanner).display(currentUser);
         }
     }
 }

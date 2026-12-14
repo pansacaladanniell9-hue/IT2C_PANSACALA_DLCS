@@ -23,6 +23,39 @@ public class DatabaseInitializer {
                 """);
 
             stmt.execute("""
+                CREATE TABLE IF NOT EXISTS loyalty_cards (
+                    card_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    customer_id INTEGER UNIQUE NOT NULL,
+                    points_balance INTEGER NOT NULL DEFAULT 0,
+                    tier TEXT NOT NULL DEFAULT 'REGULAR',
+                    FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """);
+
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS loyalty_transactions (
+                    tx_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    customer_id INTEGER NOT NULL,
+                    tx_type TEXT NOT NULL CHECK(tx_type IN ('EARN','REDEEM')),
+                    points INTEGER NOT NULL,
+                    details TEXT NOT NULL,
+                    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """);
+
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS activity_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    action_type TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """);
+
+            stmt.execute("""
                 INSERT OR IGNORE INTO users (username, password, role, status)
                 VALUES ('admin', 'admin123', 'ADMIN', 'APPROVED')
                 """);
